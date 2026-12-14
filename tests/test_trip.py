@@ -32,6 +32,13 @@ def test_group_constraints_cost_split_and_exports():
         and abs(plan["shares"]["A"] - plan["shares"]["B"]) == 1
     )
     lines, pdf, ics = outputs(CFG, plan, date(2030, 1, 1), "fixture")
+    lodging = sum(CFG["places"][d["base"]]["night"] for d in plan["days"][:-1])
+    tickets = sum(CFG["places"][k]["ticket"] for k in seen)
+    assert plan["total"] == lodging + 2 * tickets + 1
+    assert f"Group lodging: {lodging / 100:.2f}" in lines
+    assert f"Tickets per person: {tickets / 100:.2f} x 2" in lines
+    assert "Extra shared costs: 0.01" in lines
+    assert f"Group total: {plan['total'] / 100:.2f}" in lines
     assert pdf.startswith(b"%PDF") and len(Calendar.from_ical(ics).walk("VEVENT")) == 3
     assert any("Confirm lodging" in s for s in lines) and "<polyline" in route_map(
         CFG, plan
@@ -57,3 +64,9 @@ def test_invite_cannot_read_group_or_replace_another_member(tmp_path):
     with pytest.raises(ValueError):
         db.member_submit("invalid", P, CFG)
     assert Trips(tmp_path).owner_view(owner)[1] == [P]
+
+
+def test_day_trip_has_no_lodging():
+    plan = itinerary(CFG, [{**P, "drive": 240}], 1, matrix(CFG))
+    assert plan["lodging"] == plan["shared"] == 0
+    assert plan["total"] == plan["tickets_each"] == plan["shares"]["A"]

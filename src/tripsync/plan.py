@@ -152,13 +152,13 @@ def itinerary(cfg, prefs, days, times, shared=0):
             "No feasible itinerary. Relax a must-see, daily cap or pace, or add days."
         )
     rows = []
-    cost = shared
+    lodging = tickets_each = 0
     for day, (stops, base, drive) in enumerate(result[1], 1):
         visited = [keys[i] for i in stops]
         overnight = day < days
-        cost += sum(places[k]["ticket"] * len(names) for k in visited) + (
-            places[keys[base]]["night"] if overnight else 0
-        )
+        tickets_each += sum(places[k]["ticket"] for k in visited)
+        if overnight:
+            lodging += places[keys[base]]["night"]
         rows.append(
             {
                 "day": day,
@@ -168,10 +168,14 @@ def itinerary(cfg, prefs, days, times, shared=0):
                 "drive": drive,
             }
         )
+    cost = shared + lodging + tickets_each * len(names)
     each, odd = divmod(cost, len(names))
     return {
         "days": rows,
         "food": sorted(food),
+        "lodging": lodging,
+        "tickets_each": tickets_each,
+        "shared": shared,
         "total": cost,
         "shares": {name: each + (i < odd) for i, name in enumerate(names)},
     }

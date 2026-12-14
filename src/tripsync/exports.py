@@ -8,6 +8,10 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 
+def euros(cents):
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
 def outputs(cfg, plan, start, source):
     places = cfg["places"]
     lines = ["Group itinerary", source]
@@ -43,8 +47,13 @@ def outputs(cfg, plan, start, source):
     lines += [
         "Confirm meals: " + (", ".join(plan["food"]) or "no declared dietary needs"),
         "Check opening hours and actual routing before travel.",
+        "Estimated costs (EUR)",
+        f"Group lodging: {euros(plan['lodging'])}",
+        f"Tickets per person: {euros(plan['tickets_each'])} x {len(plan['shares'])}",
+        f"Extra shared costs: {euros(plan['shared'])}",
+        f"Group total: {euros(plan['total'])}",
         "Estimated cost split (EUR)",
-    ] + [f"{name}: {cents / 100:.2f}" for name, cents in plan["shares"].items()]
+    ] + [f"{name}: {euros(cents)}" for name, cents in plan["shares"].items()]
     out = io.BytesIO()
     styles = getSampleStyleSheet()
     story = []
